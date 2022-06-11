@@ -58,21 +58,60 @@ Der Renderer nimmt die von der Funktion `mapToIso()` berechnete Bildschirmpositi
 Die Methode `GetModelMatrix()` transformiert dafür ein aus zwei Dreiecken (sechs Vertices) bestehendes Quadrat an die richtige Bildschirmposition, und zwar in der angegebenen Größe. Ein Shader legt darauf die Textur.
 
 ```cpp
-    constexpr float vertices[]
-    {
-        // pos      // tex
-        0.0f, 1.0f, 0.0f, 1.0f,
-        1.0f, 0.0f, 1.0f, 0.0f,
-        0.0f, 0.0f, 0.0f, 0.0f,
+constexpr float vertices[]
+{
+    // pos      // tex
+    0.0f, 1.0f, 0.0f, 1.0f,
+    1.0f, 0.0f, 1.0f, 0.0f,
+    0.0f, 0.0f, 0.0f, 0.0f,
 
-        0.0f, 1.0f, 0.0f, 1.0f,
-        1.0f, 1.0f, 1.0f, 1.0f,
-        1.0f, 0.0f, 1.0f, 0.0f
-    };
+    0.0f, 1.0f, 0.0f, 1.0f,
+    1.0f, 1.0f, 1.0f, 1.0f,
+    1.0f, 0.0f, 1.0f, 0.0f
+};
 ```
 
+# Höhenkorrektur
 
+Das Problem stellt sich nur, wenn eine Grafik größer als das Tile ist. 
 
+```
+ tile width = 64
+----------------------------------------
+|                .......               | 
+|            ....       ....           | 
+|        ....               ....       | 
+|    ....                       ....   | 
+|....                               ...| tile height = 32 
+|...                                ...|
+|   ....                        ....   |
+|       ....                ....       |
+|           ....        ....           |
+|               .... ...               |
+----------------------------------------
+```
+
+Hier passen Texturen der Größe 64x32 Pixel. Da das Rendern oben links beginnt, muss der mit `mapToIso()` bestimmte y-Wert nach oben verschoben werden, wenn die Textur größer als 32 Pixel ist.
+
+```cpp
+const auto w{ ogl::resource::ResourceManager::LoadTexture("textures/1320.png").width };
+const auto h{ ogl::resource::ResourceManager::LoadTexture("textures/1320.png").height };
+auto isoPos{ mapToIso(0, 0) };
+isoPos.y -= static_cast<float>(h) - TILE_HEIGHT;
+
+m_renderer->RenderTile(
+    renderer::RenderUtils::GetModelMatrix(
+        isoPos,
+        glm::vec2(w, h)
+    ),
+    ogl::resource::ResourceManager::LoadTexture("textures/1320.png").id,
+    *context->window, *context->camera
+);
+```
+
+Für die Position (0, 0) sieht das dann so aus:
+
+![Height](https://user-images.githubusercontent.com/2964748/173195258-1ab598c9-e43a-4c6f-9f5a-68753ae6a462.png)
 
 
 
