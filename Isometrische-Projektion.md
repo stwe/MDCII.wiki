@@ -113,5 +113,44 @@ Für die Position (0, 0) sieht das dann so aus:
 
 ![Height](https://user-images.githubusercontent.com/2964748/173195258-1ab598c9-e43a-4c6f-9f5a-68753ae6a462.png)
 
+Werden nun die Tiles für die Böschung gezeichnet, ergibt sich ein weiteres Problem:
+
+![elevation0](https://user-images.githubusercontent.com/2964748/173196779-30133ff0-3023-4d63-82e6-e739a6e21c54.png)
+
+Tiles, die sich über der Böschung befinden- also die komplette Inselbebauung - müssen weitere 20 Pixel weiter oben gerendert werden.
+
+```cpp
+for (auto y{ 0 }; y < HEIGHT; ++y)
+{
+    for (auto x{ 0 }; x < WIDTH; ++x)
+    {
+        const auto gfxMapValue{ m_map.at(getMapIndex(x, y)) };
+        if (gfxMapValue == 0)
+        {
+            continue;
+        }
+
+        const auto w{ static_cast<float>(m_stdBshFile->bshTextures[gfxMapValue]->width) };
+        const auto h{ static_cast<float>(m_stdBshFile->bshTextures[gfxMapValue]->height) };
+
+        auto isoPos{ mapToIso(x, y) };
+        isoPos.y -= h - TILE_HEIGHT;
+
+        // gfx 1320 und gfx 4 weitere 20 Pixel nach oben schieben
+        if (gfxMapValue == 1320 || gfxMapValue == 4)
+        {
+            isoPos.y -= 20.0f;
+        }
+
+        m_renderer->RenderTile(
+            renderer::RenderUtils::GetModelMatrix(isoPos, glm::vec2(w, h)),
+            m_stdBshFile->bshTextures[gfxMapValue]->textureId,
+            *context->window, *context->camera
+        );
+    }
+}
+```
+
+![elevation1](https://user-images.githubusercontent.com/2964748/173196966-d0e5ccdc-8b19-42ff-b015-670c1a938113.png)
 
 
